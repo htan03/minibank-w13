@@ -19,6 +19,7 @@ jobs:
         member: [A, B, C]
     defaults:
       run:
+        shell: bash
         working-directory: MiniBank_W13
     steps:
       - name: Checkout
@@ -44,6 +45,7 @@ jobs:
         env:
           MEMBER: ${{ matrix.member }}
         run: |
+          set -o pipefail
           mkdir -p newman
           npx --no-install newman run "postman/MiniBank_W13.${MEMBER}.postman_collection.json" \
             --reporters cli,json,junit \
