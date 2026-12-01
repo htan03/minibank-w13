@@ -1,0 +1,607 @@
+{
+  "info": {
+    "name": "MiniBank W13 Group 7 A",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "transferId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup: reset test data",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/test/reset",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "test",
+            "reset"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"reset completed\", () => pm.expect(b.message).to.eql(\"Test data has been reset.\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-01 Login C01",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"customer01\", \"password\": \"MiniBank01\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"C01 token\", () => {pm.expect(b.customerId).to.eql(\"C01\"); pm.expect(b.token).to.be.a(\"string\").and.not.empty;});",
+              "pm.collectionVariables.set(\"token\", b.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-02 Password case sensitive",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"customer01\", \"password\": \"minibank01\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const b = pm.response.json();",
+              "pm.test(\"E001 for request\", () => pm.expect(b.code).to.eql(\"E001\"));",
+              "pm.test(\"SRS message\", () => pm.expect(b.message).to.eql(\"Incorrect username or password.\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-03 Locked account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"customer05\", \"password\": \"MiniBank05\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 423\", () => pm.response.to.have.status(423));",
+              "const b = pm.response.json();",
+              "pm.test(\"E002 for request\", () => pm.expect(b.code).to.eql(\"E002\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-08 Create draft transfer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transfers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfers"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromAccount\": \"1000000001\", \"bank\": \"MiniBank\", \"toAccount\": \"0123456789\", \"amount\": 2000000, \"content\": \"Test transfer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test(\"Draft, zero fee, receiver\", () => {pm.expect(b.status).to.eql(\"Draft\");pm.expect(b.fee).to.eql(0);pm.expect(b.receiverName).to.eql(\"TRAN THI BINH\");});",
+              "pm.collectionVariables.set(\"transferId\", b.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-09 Submit and send OTP",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/transfers/{{transferId}}/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfers",
+            "{{transferId}}",
+            "submit"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"masked phone\", () => pm.expect(b.phone).to.eql(\"*******001\"));",
+              "pm.test(\"Waiting OTP\", () => pm.expect(b.status).to.eql(\"Waiting OTP\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-10 Incorrect OTP",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transfers/{{transferId}}/confirm",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfers",
+            "{{transferId}}",
+            "confirm"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"otp\": \"000000\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const b = pm.response.json();",
+              "pm.test(\"E107 for request\", () => pm.expect(b.code).to.eql(\"E107\"));",
+              "pm.test(\"two attempts remain\", () => pm.expect(b.attemptsLeft).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-11 Confirm transfer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transfers/{{transferId}}/confirm",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfers",
+            "{{transferId}}",
+            "confirm"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"otp\": \"123456\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"Completed\", () => pm.expect(b.status).to.eql(\"Completed\"));",
+              "pm.test(\"balance is 8,000,000\", () => pm.expect(b.newBalance).to.eql(8000000));",
+              "pm.test(\"FT plus 12 digits\", () => pm.expect(b.transactionId).to.match(/^FT\\d{12}$/));",
+              "pm.test(\"under 3 seconds\", () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-12 Zero amount",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transfers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfers"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromAccount\": \"1000000001\", \"bank\": \"MiniBank\", \"toAccount\": \"0123456789\", \"amount\": 0, \"content\": \"Test transfer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const b = pm.response.json();",
+              "pm.test(\"E101 for amount\", () => pm.expect(((b.errors || []).find(e => e.field === \"amount\") || {}).code).to.eql(\"E101\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-13 Fractional amount",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transfers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfers"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromAccount\": \"1000000001\", \"bank\": \"MiniBank\", \"toAccount\": \"0123456789\", \"amount\": 1000.5, \"content\": \"Test transfer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const b = pm.response.json();",
+              "pm.test(\"E101 for amount\", () => pm.expect(((b.errors || []).find(e => e.field === \"amount\") || {}).code).to.eql(\"E101\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-A17 Accented content",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transfers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfers"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromAccount\": \"1000000001\", \"bank\": \"MiniBank\", \"toAccount\": \"0123456789\", \"amount\": 1000, \"content\": \"Chuyển tiền\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const b = pm.response.json();",
+              "pm.test(\"E106 for content\", () => pm.expect(((b.errors || []).find(e => e.field === \"content\") || {}).code).to.eql(\"E106\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-SEC-01 C01 reads C02 account",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/accounts/1000000002",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts",
+            "1000000002"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const b = pm.response.json();",
+              "pm.test(\"balance hidden\", () => pm.expect(b).not.to.have.property(\"balance\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-SEC-A05 C01 uses C02 source account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transfers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfers"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromAccount\": \"1000000002\", \"bank\": \"MiniBank\", \"toAccount\": \"1000000001\", \"amount\": 1000, \"content\": \"Access check\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "const b = pm.response.json();",
+              "pm.test(\"FORBIDDEN for request\", () => pm.expect(b.code).to.eql(\"FORBIDDEN\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

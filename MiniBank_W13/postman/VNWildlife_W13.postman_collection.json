@@ -1,0 +1,438 @@
+{
+  "info": {
+    "name": "VN Wildlife W13 Group 7",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "projectBaseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "tokenA",
+      "value": ""
+    },
+    {
+      "key": "userAId",
+      "value": ""
+    },
+    {
+      "key": "userBId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "A01 Register user A",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{projectBaseUrl}}/api/auth/register",
+          "host": [
+            "{{projectBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"displayName\": \"Group 7 A\", \"email\": \"w13g7a+{{runId}}@example.test\", \"password\": \"Group7Test01\"}"
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"runId\", String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B01 Register user B",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{projectBaseUrl}}/api/auth/register",
+          "host": [
+            "{{projectBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"displayName\": \"Group 7 B\", \"email\": \"w13g7b+{{runId}}@example.test\", \"password\": \"Group7Test01\"}"
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A02 Login user A",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{projectBaseUrl}}/api/auth/login",
+          "host": [
+            "{{projectBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"w13g7a+{{runId}}@example.test\", \"password\": \"Group7Test01\"}"
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const b=pm.response.json();",
+              "pm.test(\"JWT and USER role\", () => {pm.expect(b.accessToken).to.be.a(\"string\").and.not.empty;pm.expect(b.user.role).to.eql(\"USER\");});",
+              "pm.collectionVariables.set(\"tokenA\",b.accessToken);pm.collectionVariables.set(\"userAId\",b.user.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B02 Login user B",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{projectBaseUrl}}/api/auth/login",
+          "host": [
+            "{{projectBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"w13g7b+{{runId}}@example.test\", \"password\": \"Group7Test01\"}"
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const b=pm.response.json();",
+              "pm.test(\"JWT and distinct user\", () => {pm.expect(b.accessToken).to.be.a(\"string\").and.not.empty;pm.expect(b.user.id).not.to.eql(pm.collectionVariables.get(\"userAId\"));});",
+              "pm.collectionVariables.set(\"userBId\",b.user.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C01 Public species list",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{projectBaseUrl}}/api/species?size=1",
+          "host": [
+            "{{projectBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "species?size=1"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const b=pm.response.json();",
+              "pm.test(\"page fields\", () => {pm.expect(b.content).to.be.an(\"array\");pm.expect(b.size).to.eql(1);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A03 Current user profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{projectBaseUrl}}/api/me",
+          "host": [
+            "{{projectBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "me"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const b=pm.response.json();",
+              "pm.test(\"user A profile\", () => {pm.expect(b.id).to.eql(pm.collectionVariables.get(\"userAId\"));pm.expect(b.email).to.eql(\"w13g7a+\"+pm.collectionVariables.get(\"runId\")+\"@example.test\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B03 Invalid login email",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{projectBaseUrl}}/api/auth/login",
+          "host": [
+            "{{projectBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"not-an-email\", \"password\": \"Group7Test01\"}"
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const b=pm.response.json();",
+              "pm.test(\"validation error\", () => {pm.expect(b.status).to.eql(400);pm.expect(b.errors).to.be.an(\"array\").and.not.empty;});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C02 Profile without token",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{projectBaseUrl}}/api/me",
+          "host": [
+            "{{projectBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "me"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const b=pm.response.json();",
+              "pm.test(\"authorization rejected\", () => pm.expect(b.status).to.eql(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C03 Other user ID injection",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{projectBaseUrl}}/api/me?userId={{userBId}}",
+          "host": [
+            "{{projectBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "me?userId={{userBId}}"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const b=pm.response.json();",
+              "pm.test(\"only own profile returned\", () => {pm.expect(b.id).to.eql(pm.collectionVariables.get(\"userAId\"));pm.expect(b.id).not.to.eql(pm.collectionVariables.get(\"userBId\"));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C04 Forged bearer token",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{projectBaseUrl}}/api/me",
+          "host": [
+            "{{projectBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "me"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "00000000000000000000000000000000",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const b=pm.response.json();",
+              "pm.test(\"forged token rejected\", () => pm.expect(b.status).to.eql(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

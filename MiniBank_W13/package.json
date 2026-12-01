@@ -1,0 +1,15 @@
+{
+  "name": "minibank-w13",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MiniBank API v1 (SRS v1.0) for API, performance and security testing, Week 13",
+  "scripts": {
+    "start": "node server.js",
+    "test:api": "newman run postman/MiniBank_W13.postman_collection.json",
+    "test:smoke": "k6 run k6/smoke.js",
+    "test:load": "k6 run k6/load.js"
+  },
+  "devDependencies": {
+    "newman": "^6.2.3"
+  }
+}

@@ -1,0 +1,1045 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "MiniBank API",
+    "version": "1.0",
+    "description": "REST API of MiniBank (SRS v1.0), test environment. All bodies are JSON. Every endpoint except /login, /health and /test/* needs the header Authorization: Bearer <token>. Error codes and messages: SRS Appendix A. Test data: SRS Appendix B."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000/api"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Login"
+    },
+    {
+      "name": "Customer"
+    },
+    {
+      "name": "Accounts"
+    },
+    {
+      "name": "Transfers"
+    },
+    {
+      "name": "Test tools"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Test tools"
+        ],
+        "summary": "Is the API running?",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Running",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "UP",
+                  "time": "2026-12-01T02:00:00.000Z"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/test/reset": {
+      "post": {
+        "tags": [
+          "Test tools"
+        ],
+        "summary": "Reset all data to Appendix B of the SRS",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Test data has been reset."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/test/sms": {
+      "post": {
+        "tags": [
+          "Test tools"
+        ],
+        "summary": "Turn the SMS gateway stub on or off (E112)",
+        "security": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "on": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sms": "Off"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/test/next-day": {
+      "post": {
+        "tags": [
+          "Test tools"
+        ],
+        "summary": "Move the test clock to 00:00:00 tomorrow; ends all sessions",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done"
+          }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": "Log in (REQ-01, REQ-02)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username",
+                  "password"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "description": "not case-sensitive"
+                  },
+                  "password": {
+                    "type": "string",
+                    "description": "case-sensitive"
+                  }
+                }
+              },
+              "example": {
+                "username": "customer01",
+                "password": "MiniBank01"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in. Send the token in the header Authorization: Bearer <token>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    },
+                    "customerId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "token": "e5d3d7ea7839ca4831593819628c3c21",
+                  "customerId": "C01",
+                  "name": "NGUYEN VAN AN"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E001: Incorrect username or password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E001",
+                  "message": "Incorrect username or password."
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "E002: Your account is locked. Please contact MiniBank to unlock it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E002",
+                  "message": "Your account is locked. Please contact MiniBank to unlock it."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "tags": [
+          "Login"
+        ],
+        "summary": "Log out",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Logged out"
+          },
+          "401": {
+            "description": "E003: no token, a wrong token or a session idle for more than 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E003",
+                  "message": "Your session has expired. Please log in again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "Customer"
+        ],
+        "summary": "The logged-in customer",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phone: only the 3 last digits. ID number: only the 4 last digits (NFR-08)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "customerId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "idNumber": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "customerId": "C01",
+                  "name": "NGUYEN VAN AN",
+                  "username": "customer01",
+                  "email": "customer01@minibank.test",
+                  "phone": "*******001",
+                  "idNumber": "********0001"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E003: no token, a wrong token or a session idle for more than 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E003",
+                  "message": "Your session has expired. Please log in again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "My accounts and remaining daily limit (REQ-04, REQ-05)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sorted by account number",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Account"
+                      }
+                    },
+                    "remainingDailyLimit": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "example": {
+                  "accounts": [
+                    {
+                      "number": "1000000001",
+                      "type": "Standard",
+                      "status": "Active",
+                      "balance": 10000000
+                    }
+                  ],
+                  "remainingDailyLimit": 50000000
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E003: no token, a wrong token or a session idle for more than 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E003",
+                  "message": "Your session has expired. Please log in again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{number}": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "One of my accounts",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An account of the logged-in customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "E104: the account does not exist or belongs to another customer (do not tell which)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E104",
+                  "message": "Receiver account not found."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E003: no token, a wrong token or a session idle for more than 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E003",
+                  "message": "Your session has expired. Please log in again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers": {
+      "get": {
+        "tags": [
+          "Transfers"
+        ],
+        "summary": "My 10 latest transfers, newest first",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "transfers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Transfer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E003: no token, a wrong token or a session idle for more than 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E003",
+                  "message": "Your session has expired. Please log in again."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Transfers"
+        ],
+        "summary": "Create a Draft transfer (REQ-07: field rules, then balance E103, then daily limit E102)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "fromAccount",
+                  "toAccount",
+                  "amount"
+                ],
+                "properties": {
+                  "fromAccount": {
+                    "type": "string",
+                    "description": "an Active account of the logged-in customer"
+                  },
+                  "bank": {
+                    "type": "string",
+                    "enum": [
+                      "MiniBank",
+                      "Vietcombank",
+                      "Techcombank",
+                      "ACB",
+                      "BIDV"
+                    ],
+                    "default": "MiniBank"
+                  },
+                  "toAccount": {
+                    "type": "string",
+                    "description": "MiniBank: exactly 10 digits. Other banks: 6 to 19 digits (Appendix B.4)"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50000000,
+                    "description": "VND, a whole number (SRS 2.6)"
+                  },
+                  "content": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "optional; letters without accents, digits, spaces and . , - /"
+                  }
+                }
+              },
+              "example": {
+                "fromAccount": "1000000001",
+                "bank": "MiniBank",
+                "toAccount": "0123456789",
+                "amount": 2000000,
+                "content": "Rent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created, status Draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transfer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "All field errors at once (E101, E102, E106, E104, E105, E111, E113); or E103, or E102 for the daily limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                },
+                "example": {
+                  "errors": [
+                    {
+                      "field": "amount",
+                      "code": "E101",
+                      "message": "Please enter a valid amount."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "fromAccount is not an Active account of the logged-in customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E003: no token, a wrong token or a session idle for more than 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E003",
+                  "message": "Your session has expired. Please log in again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/{id}": {
+      "get": {
+        "tags": [
+          "Transfers"
+        ],
+        "summary": "One of my transfers",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transfer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transfer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not mine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E003: no token, a wrong token or a session idle for more than 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E003",
+                  "message": "Your session has expired. Please log in again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/{id}/submit": {
+      "post": {
+        "tags": [
+          "Transfers"
+        ],
+        "summary": "Send the OTP by SMS (REQ-10). Test OTP: 123456",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Waiting OTP",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "T1",
+                  "status": "Waiting OTP",
+                  "phone": "*******001",
+                  "expiresIn": 120
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not a Draft transfer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "E112: We could not send the OTP. Please try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E112",
+                  "message": "We could not send the OTP. Please try again."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E003: no token, a wrong token or a session idle for more than 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E003",
+                  "message": "Your session has expired. Please log in again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/{id}/confirm": {
+      "post": {
+        "tags": [
+          "Transfers"
+        ],
+        "summary": "Confirm with the OTP (REQ-10); 3 wrong OTPs or 120 s: Failed",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "otp": "123456"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "T1",
+                  "status": "Completed",
+                  "amount": 2000000,
+                  "fee": 0,
+                  "total": 2000000,
+                  "transactionId": "FT261201000001",
+                  "message": "Transfer successful",
+                  "newBalance": 8000000
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "E107 (with attemptsLeft), E108, E109, or E103 / E102 on the final check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E107",
+                  "message": "Incorrect OTP. You have 2 attempt(s) left.",
+                  "attemptsLeft": 2
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not a Waiting OTP transfer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "E110: The receiving bank did not respond. The transfer has failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E110",
+                  "message": "The receiving bank did not respond. The transfer has failed."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E003: no token, a wrong token or a session idle for more than 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E003",
+                  "message": "Your session has expired. Please log in again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Transfers"
+        ],
+        "summary": "Cancel a Draft or Waiting OTP transfer (REQ-11)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "T1",
+                  "status": "Cancelled",
+                  "message": "The transfer has been cancelled."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Completed, Failed or Cancelled already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E003: no token, a wrong token or a session idle for more than 5 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "E003",
+                  "message": "Your session has expired. Please log in again."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "parameters": {
+      "id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "example": "T1"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ValidationErrors": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Standard",
+              "VIP",
+              "Business"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Closed"
+            ]
+          },
+          "balance": {
+            "type": "integer"
+          }
+        }
+      },
+      "Transfer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Draft",
+              "Waiting OTP",
+              "Completed",
+              "Failed",
+              "Cancelled"
+            ]
+          },
+          "fromAccount": {
+            "type": "string"
+          },
+          "bank": {
+            "type": "string"
+          },
+          "toAccount": {
+            "type": "string"
+          },
+          "receiverName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "fee": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "content": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+name: MiniBank W13 Newman
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    name: Collection ${{ matrix.member }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        member: [A, B, C]
+    defaults:
+      run:
+        working-directory: MiniBank_W13
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: MiniBank_W13/package-lock.json
+
+      - name: Install Newman
+        run: npm ci
+
+      - name: Start MiniBank
+        run: |
+          node server.js > "$RUNNER_TEMP/minibank.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/minibank.pid"
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 --max-time 2 http://127.0.0.1:3000/api/health
+
+      - name: Run collection ${{ matrix.member }}
+        env:
+          MEMBER: ${{ matrix.member }}
+        run: |
+          mkdir -p newman
+          npx --no-install newman run "postman/MiniBank_W13.${MEMBER}.postman_collection.json" \
+            --reporters cli,json,junit \
+            --reporter-json-export "newman/${MEMBER}.json" \
+            --reporter-junit-export "newman/${MEMBER}.xml" \
+            | tee "newman/${MEMBER}.txt"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-${{ matrix.member }}
+          path: |
+            MiniBank_W13/newman/
+            ${{ runner.temp }}/minibank.log
+          if-no-files-found: warn
+
+      - name: Stop MiniBank
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/minibank.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/minibank.pid")" 2>/dev/null || true
+          fi
